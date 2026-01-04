@@ -1,0 +1,327 @@
+main  receber o url do ficheiro
+
+fazer parse do url para ver se ta certo
+
+guardar o valor do host, [user, password] ** , guardar o valor o path ate ao ficheiro e o nome do ficheiro e  guardar valor ip
+
+** o url pode nao ter user, nesse caso é anonymous e pass num sei
+
+IP: atraves do host é só chamar a função q ta no getIp()
+
+Após dar parse ao url, criar uma socket, a função createSocket faz isso mas precisa de receber o ip
+
+Depois ao criar o socket é necessario ver se o server mandou um sinal de tar ready para autenticar
+
+Se tiver mandamos o user e a pass para o server e vemos se o server manda responsta de sucesso no login
+
+Ligar modo passivo. ',:/
+
+Criar outro socket com o ip e port alterado ao ligar o modo passivo
+
+Fazer request do recurso (ficjeiro)
+
+Ver se a resposta do server é de transferência concluida
+
+Fechar conexão: close(socket1) e close(socket2)
+
+--------------------------
+
+/system reset-configuration
+admin
+Enter
+
+
+Experiências:
+
+1.
+? é a bancada. Ligar Tux3 e 4 ao switch
+TUX?3E0  -> Switch
+TUX?4E0  -> Switch
+
+configurar t3:
+
+ifconfig eth1 up
+ifconfig eth1 172.16.?0.1/24
+ifconfig eth1
+
+configurar t4:
+
+ifconfig eth1 up
+ifconfig eth1 172.16.?0.254/24
+ifconfig eth1
+
+através de route ou ifconfig ver os macs e ips
+
+t3 pingar t4 e ver que existe connexão
+
+ver a tabela t3:
+route -n
+
+Associa Endereço IP a um Endereço MAC????
+
+arp -a
+
+?????????
+arp -d 172.16.20.254
+arp -a [retorna nada]
+????????????
+
+
+2.
+
+configurar t2:
+
+ifconfig eth1 up
+ifconfig eth1 172.16.?1.1/24
+ifconfig eth1
+
+fazer as bridges:
+
+/interface bridge add name=bridgeY0
+/interface bridge add name=bridgeY1
+
+/interface bridge port remove [find interface =ether1] colocar as portas as quais os tuxes tao ligados
+/interface bridge port remove [find interface =ether2]
+/interface bridge port remove [find interface =ether3]
+
+/interface bridge port add bridge=bridgeY0 interface=ether1
+/interface bridge port add bridge=bridgeY0 interface=ether2   1 e 2 sao tuxes 3 e 4, 3 é o tux 2
+/interface bridge port add bridge=bridgeY1 interface=ether3
+
+/interface bridge port print
+
+entrar no t3 e capturar eth1:
+pingar t4 e pingar t2
+
+parar de capturar e registar
+
+em t3 pingar broadcast:
+
+ping -b 172.16.Y0.255
+
+observar resultados e registar (os pacotes vao chegar ao t4 mas nao ao t2)
+
+pingar broadcast no t2:
+
+ping -b 172.16.Y1.255
+
+3.
+
+Ligar TUX?4E2  -> Switch Porta 4
+Ligar o cabo do E2 do 4 no switch
+
+no t4:
+
+ifconfig eth2 up
+ifconfig eth2 172.16.?1.253/24
+ifconfig eth2
+
+adicionar o ether=X à bridge ?1 , X -> porta onde o E2 do tux 4 ta ligado
+
+/interface bridge port remove [find interface =ether4]
+/interface bridge port add bridge=bridgeY0 interface=ether4
+
+
+?????
+
+Enable IP forwarding
+– Disable ICMP echo-ignore-broadcast
+
+?????
+
+registar ips e macs do tux 4 em eth1 e eth2
+
+configurar t3 e t2 para conseguirem comunicar
+
+t3:
+
+route add -net 172.16.?1.0/24 gw 172.16.?0.254
+
+t2:
+route add -net 172.16.?0.0/24 gw 172.16.?1.253
+
+Testar se ha connexão:
+
+Em tux23:
+ping 172.16.?1.1
+ping 172.16.?0.254
+ping 172.16.?1.253
+
+registar
+
+no t4 ligar 2 instances de wireshark uma em eth1 e outra em eth2
+e capturar
+
+nos 3 tuxes, limpar a ARP table:
+
+arp -a [ver quais são os ips que se podem apagar]
+arp -d 172.16.20.254 [um dos ips, fazer isto até se verificar o que está abaixo]
+arp -a [tem de retornar nada]
+
+no t3 pingar t2 durante uns segundos
+
+mudar para t4, parar a captura e registar
+
+------------------------------------------------------------------------------------------------------------------------------------------------
+
+In GTKterm switch:
+        /system reset-configuration
+
+
+In tux43:
+        ifconfig eth1 up
+        ifconfig eth1 172.16.40.1/24
+
+
+In tux44:
+        ifconfig eth1 up
+        ifconfig eth1 172.16.40.254/24
+
+In tux43:
+        ping 172.16.40.254
+
+In tux44:
+        ping 172.16.40.1
+
+In tux43:
+    route -n
+    arp -a
+    arp -d  172.16.40.254
+    ping 172.16.40.254
+
+In tux42:
+        ifconfig eth1 up
+        ifconfig eth1 172.16.41.1/24
+
+In GTKterm switch:
+    /system reset-configuration
+    /interface bridge add name=bridge40
+    /interface bridge add name=bridge41
+    /interface bridge port remove [find interface=ether1]
+    /interface bridge port remove [find interface=ether2]
+    /interface bridge port remove [find interface=ether3]
+    /interface bridge port add bridge=bridge40 interface=ether1
+    /interface bridge port add bridge=bridge40 interface=ether2
+    /interface bridge port add bridge=bridge41 interface=ether3
+    /interface bridge port print brief
+
+In tux43:
+    ping 172.16.40.254
+    ping 172.16.41.1
+
+    sysctl net.ipv4.icmp_echo_ignore_broadcasts=0
+    ping -b 172.16.40.255
+
+In tux42:
+    ping -b 172.16.41.255
+
+Experiment 3
+
+In tux44:
+    ifconfig eth2 up
+    ifconfig eth2 172.16.41.253/24
+
+In GTKterm switch:
+    /interface bridge port remove [find interface=ether6] 
+    /interface bridge port add bridge=bridge41 interface=ether6
+    /interface bridge port print brief
+
+
+In tux44:
+    sysctl net.ipv4.ip_forward=1
+    sysctl net.ipv4.icmp_echo_ignore_broadcasts=0
+
+In tux43:
+    route add -net  172.16.41.0/24 gw 172.16.40.254
+
+In tux42:
+    route add -net   172.16.40.0/24 gw 172.16.41.253
+In tux43:
+    route -n
+    ping 172.16.40.254
+    ping 172.16.41.253
+    ping 172.16.41.1
+    arp -a
+    arp -d 172.16.40.254
+
+In tux44:
+    arp -a
+    arp -d 172.16.40.1
+    arp -d 172.16.41.1
+
+In tux42:
+    arp -a
+    arp -d 172.16.41.253
+
+In tux43:
+    ping 172.16.41.1
+
+Experiment 4
+
+In GTKterm switch:
+    /interface bridge port remove [find interface=ether22]
+    /interface bridge port add bridge=bridge41 interface=ether22
+
+In GTKterm router:
+    /system reset-configuration
+    /ip address add address=172.16.41.254/24 interface=eth2
+    /ip address add address=172.16.1.41/24 interface=eth1
+    (or) /ip address add address=172.16.1.49/24 interface=ether1
+    /ip address print
+    /ip route add dst-address=172.16.40.0/24 gateway=172.16.41.253
+    /ip route add dst-address=0.0.0.0/0 gateway=172.16.1.254
+
+In tux43:
+    route add -net 172.16.41.0/24 gw 172.16.40.254
+    route add -net 172.16.1.0/24 gw 172.16.40.254
+
+In tux44:
+    route add -net 172.16.1.0/24 gw 172.16.41.254
+
+In tux42:
+    route add -net 172.16.40.0/24 gw 172.16.41.253
+    route add -net 172.16.1.0/24 gw 172.16.41.254
+
+In tux43:
+    ping 172.16.40.254
+    ping 172.16.41.253
+    ping 172.16.41.1
+    ping 172.16.41.254
+
+In tux42:
+    sysctl net.ipv4.conf.eth1.accept_redirects=0
+    sysctl net.ipv4.conf.all.accept_redirects=0
+    route del -net 172.16.40.0 gw 172.16.41.253 netmask 255.255.255.0
+    route add -net 172.16.40.0/24 gw 172.16.41.254
+    ping 172.16.40.1
+    traceroute -n 172.16.40.1
+    route add -net 172.16.40.0/24 gw 172.16.41.253
+    ping 172.16.40.1
+    traceroute -n 172.16.40.1
+
+    sysctl net.ipv4.conf.eth1.accept_redirects=1
+    sysctl net.ipv4.conf.all.accept_redirects=1
+
+In tux43:
+    ping 172.16.1.10
+
+In GTKterm router:
+    /ip firewall nat disable 0
+
+In tux43:
+    ping g 172.16.1.10
+
+In GTKterm router:
+    /ip firewall nat enable 0
+
+Experiment 5
+
+In tux43, tux42, tux44:
+    Edit /etc/resolv.conf with “nameserver 10.227.20.3”
+
+Experiment 6
+
+In tux43:
+    compile and execute download file
+
+

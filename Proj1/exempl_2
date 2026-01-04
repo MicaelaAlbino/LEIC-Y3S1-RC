@@ -1,0 +1,14 @@
+HTTP/1.1 302 Found
+Date: Fri, 15 Nov 2024 14:36:49 GMT
+Server: Apache
+Location: https://fe.up.pt/
+Content-Length: 201
+Content-Type: text/html; charset=iso-8859-1
+
+<!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML 2.0//EN">
+<html><head>
+<title>302 Found</title>
+</head><body>
+<h1>Found</h1>
+<p>The document has moved <a href="https://fe.up.pt/">here</a>.</p>
+</body></html>
